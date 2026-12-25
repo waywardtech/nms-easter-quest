@@ -18,17 +18,30 @@ const ROUTES = {
   '/start':        '/index.html',
 };
 
-http.createServer((req, res) => {
-  let urlPath = req.url.split('?')[0];
+function publicFile(url) {
+  let urlPath = url.split('?')[0];
 
   // Named routes
-  if (ROUTES[urlPath]) urlPath = ROUTES[urlPath];
+  if (Object.prototype.hasOwnProperty.call(ROUTES, urlPath)) urlPath = ROUTES[urlPath];
 
   // /stop/N → /stops/stopN.html
   const stopMatch = urlPath.match(/^\/stop\/(\d+)$/);
   if (stopMatch) urlPath = `/stops/stop${stopMatch[1]}.html`;
 
-  const filePath = path.join(PUBLIC, urlPath);
+  // The site uses simple, slash-separated asset names on both Windows and Pi.
+  if (!/^\/[A-Za-z0-9_./-]+$/.test(urlPath)) return null;
+  if (urlPath.split('/').some(part => part.startsWith('.'))) return null;
+  return path.join(PUBLIC, urlPath);
+}
+
+module.exports = { publicFile };
+
+if (require.main === module) http.createServer((req, res) => {
+  const filePath = publicFile(req.url);
+  if (!filePath) {
+    res.writeHead(404);
+    return res.end('Not found');
+  }
   const ext = path.extname(filePath);
   const contentType = MIME[ext] || 'text/plain';
 
