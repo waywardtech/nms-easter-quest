@@ -1,15 +1,26 @@
 // ── QUEST SHARED LOGIC ──
 
-// Progress tracking via localStorage
+// Solving a puzzle must still reveal the clue when storage is unavailable.
 const Quest = {
+  pending: {},
   getProgress() {
-    try { return JSON.parse(localStorage.getItem('nms_easter_progress') || '{}'); }
-    catch { return {}; }
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem('nms_easter_progress'));
+    } catch {
+      // Private browsing or invalid stored JSON.
+    }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+    return { ...saved, ...this.pending };
   },
   saveProgress(data) {
-    const p = this.getProgress();
-    Object.assign(p, data);
-    localStorage.setItem('nms_easter_progress', JSON.stringify(p));
+    const progress = { ...this.getProgress(), ...data };
+    try {
+      localStorage.setItem('nms_easter_progress', JSON.stringify(progress));
+      this.pending = {};
+    } catch {
+      this.pending = progress;
+    }
   },
   markComplete(stop) {
     this.saveProgress({ [`stop${stop}_complete`]: true, lastStop: stop });
