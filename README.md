@@ -60,25 +60,20 @@ hostname -I
 
 ### 3. Generate QR codes
 
-Install the QR dependencies (one-time):
+Use a virtual environment and substitute the address from step 2.
 
 ```bash
-pip3 install qrcode[pil] pillow --break-system-packages
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 generate_qr.py --host 192.168.1.42
 ```
 
-Edit `generate_qr.py` and change line 16 to your RPi's IP:
-
-```python
-RPI_IP = "192.168.1.42"   # ← your actual IP here
-```
-
-Then run it:
-
-```bash
-python3 generate_qr.py
-```
-
-QR codes are saved to `public/qr/`. The script also prints where to hide each one.
+The generator writes 12 cards to `public/qr/`. Without `--host` it uses
+`raspberrypi.local`. Start the server, join the same WiFi and scan a card
+before printing. Regenerate the cards and sheet if the address changes.
+Keep the server on your local network. An adult should handle the cooking
+and choose hiding places away from heat sources and stairs.
 
 ### 4. Start the server
 
@@ -135,7 +130,7 @@ cat /tmp/quest.log
 To generate a printable PDF of all 12 QR codes on one A4 page:
 
 ```bash
-pip3 install reportlab --break-system-packages
+. .venv/bin/activate
 python3 generate_print_sheet.py
 ```
 
@@ -186,7 +181,7 @@ The game uses `localStorage` to track puzzle completion across pages, so progres
 
 **Change the number of waypoints** — add or remove stop HTML files and update the `PAGES` list in `generate_qr.py`.
 
-**Change the IP/port** — edit `RPI_IP` in `generate_qr.py` and `PORT` in `server.js`, then regenerate QR codes.
+**Change the IP/port** — use `--host` and `--port` when generating codes. Match the port to `PORT` in `server.js`.
 
 **Personalise the player name** — the quest addresses the player as "Traveller" (and "TRAVELLER" in the top bar). Search for those across the HTML files and add a name.
 
