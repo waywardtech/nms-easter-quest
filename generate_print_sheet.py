@@ -4,7 +4,7 @@ Generate a printable A4 PDF of all QR codes.
 Run AFTER generate_qr.py has created the QR images.
 
 Usage:
-    pip3 install reportlab --break-system-packages
+    python3 -m pip install -r requirements.txt
     python3 generate_print_sheet.py
 """
 
@@ -120,7 +120,7 @@ c.line(MARGIN_X, MARGIN_Y - 2*mm, PAGE_W - MARGIN_X, MARGIN_Y - 2*mm)
 c.setFillColorRGB(0.5, 0.5, 0.5)
 c.setFont("Helvetica", 6)
 c.drawCentredString(PAGE_W/2, MARGIN_Y - 6*mm,
-    "Scan with iPhone Camera app  ·  Device must be on home WiFi  ·  raspberrypi.local:3000")
+    "Scan with the phone camera while connected to the same WiFi as the quest server")
 
 c.save()
 print(f"Print sheet saved: {OUT}")

@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-"""
-NMS Easter Quest v2 — QR Code Generator
-Run this AFTER you know your Raspberry Pi's IP address.
+"""Generate QR cards for the quest server on your local network."""
 
-Usage:
-  1. Find your RPi IP:  hostname -I
-  2. Edit RPI_IP below
-  3. Run: python3 generate_qr.py
-  4. QR codes appear in public/qr/
-"""
+import argparse
+import re
+from pathlib import Path
 
 import qrcode
-from qrcode.image.styledpil import StyledPilImage
-from qrcode.image.styles.moduledrawers import RoundedModuleDrawer
 from PIL import Image, ImageDraw, ImageFont
-import os
 
-# ── CHANGE THIS to your Raspberry Pi's local IP address ──
-RPI_IP = "192.168.5.206"
-PORT   = 3000
-OUT    = "public/qr"
-os.makedirs(OUT, exist_ok=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--host", default="raspberrypi.local", help="LAN hostname or IPv4 address")
+parser.add_argument("--port", type=int, default=3000, help="Match PORT in server.js")
+args = parser.parse_args()
+if not 1 <= args.port <= 65535:
+    parser.error("Port must be between 1 and 65535")
+if len(args.host) > 253 or not all(
+    re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+    for label in args.host.split(".")
+):
+    parser.error("Use a hostname or IP address without a URL scheme, port or path")
+base = f"http://{args.host}:{args.port}"
+OUT = Path(__file__).resolve().parent / "public" / "qr"
+OUT.mkdir(parents=True, exist_ok=True)
 
 # (slug, url_path, label, subtitle, fg_colour)
 PAGES = [
@@ -46,23 +47,19 @@ except OSError:
     FONT_REG   = ImageFont.load_default()
 
 for (slug, path, label, subtitle, fg, bg) in PAGES:
-    url = f"http://{RPI_IP}:{PORT}{path}"
+    url = f"{base}{path}"
 
     qr = qrcode.QRCode(
         version=3,
         error_correction=qrcode.constants.ERROR_CORRECT_H,
         box_size=10,
-        border=3,
+        border=5,
     )
     qr.add_data(url)
     qr.make(fit=True)
 
-    img = qr.make_image(
-        image_factory=StyledPilImage,
-        module_drawer=RoundedModuleDrawer(),
-        fill_color=fg,
-        back_color=bg,
-    ).convert("RGB")
+    # Keep high contrast and a quiet zone even after adding the border.
+    img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
 
     w, h = img.size
     panel_h = 72
@@ -77,21 +74,18 @@ for (slug, path, label, subtitle, fg, bg) in PAGES:
     # Label
     draw.text((w // 2, h + 14), label,    fill=fg,      font=FONT_BOLD, anchor="mm")
     draw.text((w // 2, h + 36), subtitle, fill="#4a6a80", font=FONT_REG,  anchor="mm")
-    draw.text((w // 2, h + 56), url,      fill="#223344", font=FONT_REG,  anchor="mm")
+    draw.text((w // 2, h + 56), url,      fill="#b0c8d4", font=FONT_REG,  anchor="mm")
 
     # Border
     draw.rectangle([(0, 0), (w - 1, h + panel_h - 1)], outline=fg, width=2)
 
-    out_path = os.path.join(OUT, f"qr_{slug}.png")
+    out_path = OUT / f"qr_{slug}.png"
     total.save(out_path)
-    print(f"  ✓  {out_path}")
-    print(f"      → {url}")
+    print(f"  {out_path.name}  {url}")
 
-print(f"\n✅  {len(PAGES)} QR codes generated in ./{OUT}/")
-print(f"\n⚠️  QR codes point to: http://{RPI_IP}:{PORT}")
-print(f"    If that's not your RPi's IP, edit RPI_IP and run again.\n")
-
-print("📋  WHERE TO HIDE EACH QR CODE:")
+print(f"Generated {len(PAGES)} QR codes for {base}")
+print("Test one on your phone before printing.")
+print("Where to hide each QR code")
 locations = [
     ("qr_start.png",       "Glue onto the printed Starting Clue Card → hand to the player"),
     ("qr_stop1.png",       "Hide near or on the FRIDGE"),
