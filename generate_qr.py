@@ -87,7 +87,7 @@ print(f"Generated {len(PAGES)} QR codes for {base}")
 print("Test one on your phone before printing.")
 print("Where to hide each QR code")
 locations = [
-    ("qr_start.png",       "Glue onto the printed Starting Clue Card → hand to the player"),
+    ("qr_start.png",       "Glue onto the printed Starting Clue Card and hand to the player"),
     ("qr_stop1.png",       "Hide near or on the FRIDGE"),
     ("qr_stop2.png",       "Hide near the COFFEE TABLE / LIVING ROOM FLOOR"),
     ("qr_stop3.png",       "Hide near the STAIRS or HALLWAY"),
